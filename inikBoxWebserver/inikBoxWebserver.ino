@@ -53,6 +53,13 @@ Adafruit_AHTX0  aht;
 Adafruit_BMP280 bmp;
 WebServer server(80);        // 80 ist der uebliche Port fuer Webseiten
 
+const int TASTER_SCHWARZ = 4;   // weiter
+const int TASTER_ROT     = 5;   // zurueck
+
+int menuIndex   = 0;
+int letzterIndex = -1;
+int erster = 0;
+
 float temperatur = 0;        // Grad Celsius
 float feuchte    = 0;        // Prozent relative Luftfeuchte - noch nicht gemessen
 float druck      = 0;        // Hektopascal                  - noch nicht gemessen
@@ -82,16 +89,25 @@ void messen() {
 void zeigeAufDisplay() {
   display.clearBuffer();
   display.setFont(u8g2_font_6x10_tf);
-  display.setCursor(0, 10);
+
+
+
+  if(menuIndex == 0) {
+    display.setCursor(0, 10);
   display.print(temperatur, 1);
   display.print(" C");
-  display.setCursor(0, 32);
-  display.print(druck, 1);
-  display.print(" hPa");
-  display.setCursor(0, 21);
+  }
+  else if(menuIndex == 1) {
+    display.setCursor(0, 10);
   display.print(feuchte, 1);
   display.print(" %");
-
+  }
+  else {
+      display.setCursor(0, 10);
+    display.print(druck, 1);
+    display.print(" hPa");
+  }
+  
   // AUFGABE (Stelle 2 von 3): Luftfeuchte in Zeile 2 (y = 21) und Luftdruck in Zeile 3
   // (y = 32) anzeigen - nach demselben Muster wie die Temperatur.
 
@@ -121,9 +137,13 @@ void sendeSeite() {
   seite += "</body></html>";
   server.send(200, "text/html", seite);
 }
-
+void zeigeWert(int i) {
+  Serial.println(i);
+}
 void setup() {
   Serial.begin(115200);
+  pinMode(TASTER_SCHWARZ, INPUT_PULLUP);
+  pinMode(TASTER_ROT, INPUT_PULLUP);
   Wire.begin(8, 10);
   led.setBrightness(40);
   display.begin();
@@ -181,12 +201,32 @@ void loop() {
   if(feuchte <= 30 || feuchte >= 60){
       led.setPixelColor(0, led.Color(255, 0, 0));
       led.show();
-      Serial.println("Erfüllt");   
+      
   }
   else{
       led.setPixelColor(0, led.Color(0, 0, 0));
       led.show();
-      Serial.println("Nicht Erfüllt");    
+      
+  }
+
+  if(erster == 0) {
+    delay(50);
+    erster++;
+  }
+  if (digitalRead(TASTER_SCHWARZ) == LOW) {
+    menuIndex = (menuIndex + 1) % 3;
+    delay(200);
+  }
+  if (digitalRead(TASTER_ROT) == LOW) {
+    menuIndex = 0;
+    delay(200);
+  }
+  
+  
+  if (menuIndex != letzterIndex) {
+    zeigeWert(menuIndex);
+    letzterIndex = menuIndex;
+    
   }
   
 }
